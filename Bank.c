@@ -14,12 +14,35 @@ typedef struct {
     double balance;
     char email[50];
     char phone[15];
-    char accountType[20];  // Savings, Checking, etc.
+    char accountType[20];
 } Account;
 
-// Global array to store accounts
 Account accounts[MAX_ACCOUNTS];
 int totalAccounts = 0;
+
+// 🔥 OTP FUNCTIONS
+int generateOTP() {
+    return 1000 + rand() % 9000;
+}
+
+int verifyOTP() {
+    int otp = generateOTP();
+    int userOtp;
+
+    printf("\n[OTP SENT]: %d\n", otp);
+
+    printf("Enter OTP: ");
+    scanf("%d", &userOtp);
+    clearInputBuffer();
+
+    if (userOtp == otp) {
+        printf("*** OTP Verified Successfully ***\n");
+        return 1;
+    } else {
+        printf("*** Invalid OTP! Transaction Cancelled ***\n");
+        return 0;
+    }
+}
 
 // Function prototypes
 int displayMenu();
@@ -33,259 +56,183 @@ int generateAccountNumber();
 int findAccountByNumber(int accountNumber);
 int clearInputBuffer();
 
-// Main function
+// MAIN
 int main() {
+    srand(time(NULL));  // 🔥 FIX
+
     int choice;
-    
-    // Load existing accounts from file
     loadAccountsFromFile();
-    
+
     printf("\n======================================\n");
     printf("  WELCOME TO BANK MANAGEMENT SYSTEM\n");
     printf("======================================\n\n");
-    
+
     while (1) {
         displayMenu();
         printf("Enter your choice: ");
         scanf("%d", &choice);
         clearInputBuffer();
-        
+
         switch (choice) {
-            case 1:
-                createAccount();
-                break;
-            case 2:
-                deposit();
-                break;
-            case 3:
-                withdraw();
-                break;
-            case 4:
-                checkBalance();
-                break;
+            case 1: createAccount(); break;
+            case 2: deposit(); break;
+            case 3: withdraw(); break;
+            case 4: checkBalance(); break;
             case 5:
-                printf("\nSaving accounts... ");
                 saveAccountsToFile();
-                printf("Thank you for using Bank Management System!\n");
+                printf("Thank you!\n");
                 return 0;
             default:
-                printf("\n*** Invalid choice! Please try again. ***\n");
+                printf("Invalid choice!\n");
         }
     }
-    
-    return 0;
 }
 
-// Display Main Menu
+// MENU
 int displayMenu() {
-    printf("\n======= MENU =======");
-    printf("\n1. Create Account\n");
-    printf("2. Deposit\n");
-    printf("3. Withdraw Money\n");
-    printf("4. Check Balance\n");
-    printf("5. Exit\n");
-    printf("====================\n");
+    printf("\n1. Create Account\n2. Deposit\n3. Withdraw\n4. Check Balance\n5. Exit\n");
     return 1;
 }
 
-// Clear input buffer
 int clearInputBuffer() {
     int c;
     while ((c = getchar()) != '\n' && c != EOF);
     return 1;
 }
 
-// Generate unique account number
+// 🔥 FIXED (no srand here)
 int generateAccountNumber() {
-    srand(time(NULL) + totalAccounts);
     return 10000 + rand() % 90000;
 }
 
-// Find account by account number
 int findAccountByNumber(int accountNumber) {
     for (int i = 0; i < totalAccounts; i++) {
-        if (accounts[i].accountNumber == accountNumber) {
+        if (accounts[i].accountNumber == accountNumber)
             return i;
-        }
     }
     return -1;
 }
 
-// Create a new account
+// CREATE ACCOUNT
 int createAccount() {
-    if (totalAccounts >= MAX_ACCOUNTS) {
-        printf("\n*** Maximum accounts reached! Cannot create new account. ***\n");
-        return 0;
-    }
-    
-    printf("\n===== CREATE NEW ACCOUNT =====\n");
-    
+    if (totalAccounts >= MAX_ACCOUNTS) return 0;
+
     Account newAccount;
     newAccount.accountNumber = generateAccountNumber();
-    
-    printf("Enter Account Holder Name: ");
-    fgets(newAccount.accountHolder, sizeof(newAccount.accountHolder), stdin);
+
+    printf("Enter Name: ");
+    fgets(newAccount.accountHolder, 50, stdin);
     newAccount.accountHolder[strcspn(newAccount.accountHolder, "\n")] = 0;
-    
-    printf("Enter Initial Balance: $");
+
+    printf("Enter Mobile Number: ");
+    fgets(newAccount.phone, 15, stdin);
+    newAccount.phone[strcspn(newAccount.phone, "\n")] = 0;
+
+    printf("Enter Email: ");
+    fgets(newAccount.email, 50, stdin);
+    newAccount.email[strcspn(newAccount.email, "\n")] = 0;
+
+    printf("Enter Balance: ");
     scanf("%lf", &newAccount.balance);
     clearInputBuffer();
-    
-    if (newAccount.balance < 0) {
-        printf("\n*** Invalid balance! Balance cannot be negative. ***\n");
-        return 0;
-    }
-    
-    accounts[totalAccounts] = newAccount;
-    totalAccounts++;
-    
-    printf("\n*** Account created successfully! ***\n");
-    printf("Your Account Number: %d\n", newAccount.accountNumber);
-    
+
+    if (newAccount.balance < 0) return 0;
+
+    // 🔥 OTP HERE
+    if (!verifyOTP()) return 0;
+
+    accounts[totalAccounts++] = newAccount;
+
+    printf("Account Created! Number: %d\n", newAccount.accountNumber);
     saveAccountsToFile();
     return 1;
 }
 
-// Deposit money
+// DEPOSIT
 int deposit() {
-    printf("\n===== DEPOSIT MONEY =====");
-    printf("\nEnter Account Number: ");
-    int accountNum;
-    scanf("%d", &accountNum);
+    int acc;
+    printf("Enter Account: ");
+    scanf("%d", &acc);
     clearInputBuffer();
-    
-    int index = findAccountByNumber(accountNum);
-    
-    if (index == -1) {
-        printf("\n*** Account not found! ***\n");
-        return 0;
-    }
-    
-    printf("Current Balance: $%.2lf\n", accounts[index].balance);
-    printf("Enter Amount to Deposit: $");
-    double amount;
-    scanf("%lf", &amount);
+
+    int i = findAccountByNumber(acc);
+    if (i == -1) return 0;
+
+    double amt;
+    printf("Enter Amount: ");
+    scanf("%lf", &amt);
     clearInputBuffer();
-    
-    if (amount <= 0) {
-        printf("\n*** Invalid amount! Amount must be positive. ***\n");
-        return 0;
-    }
-    
-    accounts[index].balance += amount;
-    printf("\n*** Deposit successful! ***\n");
-    printf("New Balance: $%.2lf\n", accounts[index].balance);
-    
+
+    if (amt <= 0) return 0;
+
+    // 🔥 OTP HERE
+    if (!verifyOTP()) return 0;
+
+    accounts[i].balance += amt;
+
+    printf("Deposit Success! Balance: %.2lf\n", accounts[i].balance);
     saveAccountsToFile();
     return 1;
 }
 
-// Withdraw money
+// WITHDRAW
 int withdraw() {
-    printf("\n===== WITHDRAW MONEY =====");
-    printf("\nEnter Account Number: ");
-    int accountNum;
-    scanf("%d", &accountNum);
+    int acc;
+    printf("Enter Account: ");
+    scanf("%d", &acc);
     clearInputBuffer();
-    
-    int index = findAccountByNumber(accountNum);
-    
-    if (index == -1) {
-        printf("\n*** Account not found! ***\n");
-        return 0;
-    }
-    
-    printf("Current Balance: $%.2lf\n", accounts[index].balance);
-    printf("Enter Amount to Withdraw: $");
-    double amount;
-    scanf("%lf", &amount);
+
+    int i = findAccountByNumber(acc);
+    if (i == -1) return 0;
+
+    double amt;
+    printf("Enter Amount: ");
+    scanf("%lf", &amt);
     clearInputBuffer();
-    
-    if (amount <= 0) {
-        printf("\n*** Invalid amount! Amount must be positive. ***\n");
-        return 0;
-    }
-    
-    if (amount > accounts[index].balance) {
-        printf("\n*** Insufficient balance! ***\n");
-        printf("Available Balance: $%.2lf\n", accounts[index].balance);
-        return 0;
-    }
-    
-    accounts[index].balance -= amount;
-    printf("\n*** Withdrawal successful! ***\n");
-    printf("New Balance: $%.2lf\n", accounts[index].balance);
-    
+
+    if (amt <= 0 || amt > accounts[i].balance) return 0;
+
+    // 🔥 OTP HERE
+    if (!verifyOTP()) return 0;
+
+    accounts[i].balance -= amt;
+
+    printf("Withdraw Success! Balance: %.2lf\n", accounts[i].balance);
     saveAccountsToFile();
     return 1;
 }
 
-// Check balance
+// CHECK BALANCE
 int checkBalance() {
-    printf("\n===== CHECK BALANCE =====");
-    printf("\nEnter Account Number: ");
-    int accountNum;
-    scanf("%d", &accountNum);
+    int acc;
+    printf("Enter Account: ");
+    scanf("%d", &acc);
     clearInputBuffer();
-    
-    int index = findAccountByNumber(accountNum);
-    
-    if (index == -1) {
-        printf("\n*** Account not found! ***\n");
-        return 0;
-    }
-    
-    printf("\n--- Account Details ---\n");
-    printf("Account Number: %d\n", accounts[index].accountNumber);
-    printf("Account Holder: %s\n", accounts[index].accountHolder);
-    printf("Account Type: %s\n", accounts[index].accountType);
-    printf("Balance: $%.2lf\n", accounts[index].balance);
-    printf("Email: %s\n", accounts[index].email);
-    printf("Phone: %s\n", accounts[index].phone);
+
+    int i = findAccountByNumber(acc);
+    if (i == -1) return 0;
+
+    printf("Balance: %.2lf\n", accounts[i].balance);
     return 1;
 }
 
-// Save accounts to file
+// FILE SAVE/LOAD
 int saveAccountsToFile() {
-    FILE *file = fopen(FILENAME, "wb");
-    
-    if (file == NULL) {
-        printf("*** Error: Could not save accounts to file! ***\n");
-        return 0;
-    }
-    
-    fwrite(&totalAccounts, sizeof(int), 1, file);
-    fwrite(accounts, sizeof(Account), totalAccounts, file);
-    
-    fclose(file);
+    FILE *f = fopen(FILENAME, "wb");
+    if (!f) return 0;
+
+    fwrite(&totalAccounts, sizeof(int), 1, f);
+    fwrite(accounts, sizeof(Account), totalAccounts, f);
+    fclose(f);
     return 1;
 }
 
-// Load accounts from file
 int loadAccountsFromFile() {
-    FILE *file = fopen(FILENAME, "rb");
-    
-    if (file == NULL) {
-        printf("No previous data found. Starting fresh...\n");
-        totalAccounts = 0;
-        return 0;
-    }
-    
-    if (fread(&totalAccounts, sizeof(int), 1, file) != 1) {
-        printf("Error reading file or file is empty.\n");
-        totalAccounts = 0;
-        fclose(file);
-        return 0;
-    }
-    
-    if (fread(accounts, sizeof(Account), totalAccounts, file) != totalAccounts) {
-        printf("Error reading accounts from file.\n");
-        totalAccounts = 0;
-        fclose(file);
-        return 0;
-    }
-    
-    fclose(file);
-    printf("Loaded %d account(s) from file.\n", totalAccounts);
+    FILE *f = fopen(FILENAME, "rb");
+    if (!f) return 0;
+
+    fread(&totalAccounts, sizeof(int), 1, f);
+    fread(accounts, sizeof(Account), totalAccounts, f);
+    fclose(f);
     return 1;
 }
