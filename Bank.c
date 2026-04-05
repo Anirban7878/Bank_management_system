@@ -80,7 +80,7 @@ int main() {
             case 4: checkBalance(); break;
             case 5:
                 saveAccountsToFile();
-                printf("Thank you!\n");
+                printf("Thank you! visit again...\n");
                 return 0;
             default:
                 printf("Invalid choice!\n");
