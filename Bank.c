@@ -64,7 +64,7 @@ int main() {
     loadAccountsFromFile();
 
     printf("\n======================================\n");
-    printf("  WELCOME TO BANK MANAGEMENT SYSTEM\n");
+    printf("  WELCOME TO HOLI ROLI BANK\n");
     printf("======================================\n\n");
 
     while (1) {
